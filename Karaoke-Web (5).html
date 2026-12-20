@@ -1,0 +1,384 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Karaokê — YouTube</title>
+<style>
+:root{color-scheme:dark;--bg:#090b16;--panel:#13172a;--line:#292f4c;--text:#f5f7ff;--muted:#aeb6d5;--pink:#ff3e81;--purple:#8b5cf6;--cyan:#37d5ff;--green:#25d07a}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;font-family:Inter,"Segoe UI",Arial,sans-serif;color:var(--text);
+background:radial-gradient(circle at 15% 0%,#29205b 0,transparent 34%),radial-gradient(circle at 90% 20%,#143b59 0,transparent 28%),var(--bg)}
+.app{max-width:1280px;margin:auto;padding:24px}
+header{display:flex;justify-content:space-between;gap:20px;align-items:center;margin-bottom:18px;flex-wrap:wrap}
+h1{margin:2px 0 6px;font-size:clamp(28px,4vw,46px);letter-spacing:-1.5px}
+.eyebrow{margin:0;color:var(--cyan);letter-spacing:2px;font-size:12px;font-weight:800}
+.subtitle,.hint,.status{color:var(--muted)}
+.panel{background:linear-gradient(145deg,rgba(25,30,55,.96),rgba(15,19,36,.96));border:1px solid var(--line);border-radius:18px;box-shadow:0 24px 70px rgba(0,0,0,.28)}
+.settings,.search{padding:16px;margin-bottom:16px}
+.hidden{display:none}
+label{display:block;font-weight:700;margin-bottom:8px}
+.row{display:flex;gap:10px;flex-wrap:wrap}
+input{flex:1;min-width:200px;border:1px solid #3a4266;border-radius:11px;padding:12px 14px;background:#0c1020;color:var(--text);font-size:16px;outline:none}
+input:focus{border-color:var(--cyan);box-shadow:0 0 0 3px rgba(55,213,255,.15)}
+button{border:0;border-radius:11px;padding:12px 18px;color:#fff;font-weight:800;cursor:pointer;font-size:15px;background:linear-gradient(110deg,var(--pink),var(--purple))}
+button:hover{filter:brightness(1.1)}
+button:disabled{opacity:.55;cursor:wait}
+button.ghost,button.secondary{background:#252b49;border:1px solid #3c456d}
+button.go{background:linear-gradient(110deg,var(--green),#12a5c8)}
+.status{margin:10px 2px 0;min-height:20px;font-size:14px}
+.status.error{color:#ff8fab}
+.status.ok{color:#7ef0b0}
+.status.warn{color:#ffd479}
+.workspace{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(300px,1fr);gap:16px}
+.list-panel{overflow:hidden}
+.list-head{padding:18px 18px 8px}
+.results{margin:0;padding:0 12px 16px;list-style:none;max-height:520px;overflow-y:auto}
+.results li{display:flex;gap:12px;align-items:center;padding:10px;border-radius:12px;border:1px solid transparent}
+.results li:hover{background:#171c33;border-color:var(--line)}
+.num{flex:0 0 30px;height:30px;border-radius:50%;background:#222843;display:grid;place-content:center;font-weight:800;font-size:13px;color:var(--muted)}
+.results .info{flex:1;min-width:0}
+.results .t{font-weight:700;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.results .c{font-size:12px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.results button{padding:9px 13px;font-size:13px;white-space:nowrap}
+.score-panel{padding:20px}
+.score{font-size:88px;line-height:1;font-weight:900;letter-spacing:-5px;margin:12px 0 6px;
+background:linear-gradient(120deg,var(--pink),var(--cyan));color:transparent;background-clip:text;-webkit-background-clip:text}
+.note-line{color:var(--muted);margin-bottom:20px}
+.metric{margin:16px 0}
+.metric>div{display:flex;justify-content:space-between;margin-bottom:6px;font-size:14px}
+progress{width:100%;height:11px;appearance:none;border:0}
+progress::-webkit-progress-bar{background:#080b18;border-radius:20px}
+progress::-webkit-progress-value{border-radius:20px;background:linear-gradient(90deg,var(--purple),var(--cyan))}
+progress::-moz-progress-bar{border-radius:20px;background:linear-gradient(90deg,var(--purple),var(--cyan))}
+.secondary{width:100%;margin-top:14px}
+.start{width:100%;margin-top:10px;padding:16px;font-size:17px}
+.steps{margin:14px 0 0;padding-left:20px;font-size:13px;color:var(--muted);line-height:1.7}
+kbd{background:#222843;border:1px solid #3c456d;border-radius:6px;padding:1px 6px;font-size:12px;font-weight:800}
+@media(max-width:950px){.workspace{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<main class="app">
+  <header>
+    <div>
+      <p class="eyebrow">KARAOKÊ</p>
+      <h1>Cante. Afine. Pontue.</h1>
+      <p class="subtitle">O vídeo abre em tela cheia no YouTube. A pontuação acontece aqui.</p>
+    </div>
+    <button id="toggleSettings" class="ghost" type="button">Chave da API</button>
+  </header>
+
+  <section id="settingsPanel" class="panel settings hidden">
+    <label for="apiKey">Chave da YouTube Data API v3</label>
+    <div class="row">
+      <input id="apiKey" type="password" autocomplete="off" placeholder="Cole a chave aqui (AIza...)">
+      <button id="saveKey" type="button">Salvar</button>
+      <button id="clearKey" class="ghost" type="button">Apagar</button>
+    </div>
+    <p class="hint">A chave fica guardada só neste navegador. Crie em console.cloud.google.com ativando a YouTube Data API v3.</p>
+  </section>
+
+  <section class="panel search">
+    <label for="song">Música ou artista</label>
+    <div class="row">
+      <input id="song" maxlength="180" placeholder="Ex.: Evidências Chitãozinho e Xororó">
+      <button id="searchButton" type="button">Buscar</button>
+    </div>
+    <p id="status" class="status">Cole sua chave da API e procure uma música.</p>
+  </section>
+
+  <div class="workspace">
+    <section class="panel list-panel">
+      <div class="list-head">
+        <p class="eyebrow">RESULTADOS DO YOUTUBE</p>
+        <p class="hint" id="listHint">Os resultados aparecem aqui. Clique em Tela cheia para cantar.</p>
+      </div>
+      <ul id="results" class="results"></ul>
+    </section>
+
+    <aside class="panel score-panel">
+      <p class="eyebrow">PONTUAÇÃO AO VIVO</p>
+      <div id="score" class="score">0</div>
+      <div class="note-line">Nota detectada: <strong id="note">-</strong></div>
+      <div class="metric"><div><span>Afinação</span><strong id="tuningValue">0%</strong></div><progress id="tuning" max="100" value="0"></progress></div>
+      <div class="metric"><div><span>Presença</span><strong id="presenceValue">0%</strong></div><progress id="presence" max="100" value="0"></progress></div>
+      <div class="metric"><div><span>Estabilidade</span><strong id="stabilityValue">0%</strong></div><progress id="stability" max="100" value="0"></progress></div>
+      <button id="startButton" class="start go" type="button">Iniciar pontuação</button>
+      <button id="stopButton" class="secondary hidden" type="button">Terminar e fechar o vídeo</button>
+      <ol class="steps">
+        <li>Clique em <strong>Tela cheia</strong> no vídeo escolhido.</li>
+        <li>Se a tela cheia não ativar, aperte <kbd>F</kbd> na aba do vídeo.</li>
+        <li>Volte aqui e clique em <strong>Iniciar pontuação</strong>.</li>
+        <li>Cante com fones de ouvido.</li>
+        <li>No fim, clique em <strong>Terminar e fechar o vídeo</strong>.</li>
+      </ol>
+    </aside>
+  </div>
+</main>
+
+<script>
+var $ = function(id){ return document.getElementById(id); };
+var audioCtx=null, stream=null, analyser=null, source=null, raf=null, running=false;
+var totalFrames=0, voicedFrames=0, tuningSum=0, stabSum=0, stabCount=0, lastMidi=null;
+var last={score:0,tuning:0,presence:0,stability:0,note:'-'};
+var videoTab=null;
+var NOTES=['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'];
+
+function decode(s){
+  var t=document.createElement('textarea');
+  t.innerHTML=s==null?'':String(s);
+  return t.value;
+}
+function setStatus(msg,type){
+  var s=$('status');
+  s.textContent=msg;
+  s.className='status'+(type?' '+type:'');
+}
+function updateUI(s){
+  last=s;
+  $('score').textContent=s.score;
+  $('note').textContent=s.note;
+  var keys=['tuning','presence','stability'];
+  for(var i=0;i<keys.length;i++){
+    $(keys[i]).value=s[keys[i]];
+    $(keys[i]+'Value').textContent=s[keys[i]]+'%';
+  }
+}
+function resetScore(){
+  totalFrames=0; voicedFrames=0; tuningSum=0; stabSum=0; stabCount=0; lastMidi=null;
+  updateUI({score:0,tuning:0,presence:0,stability:0,note:'-'});
+}
+
+function search(){
+  var q=$('song').value.trim();
+  var key=localStorage.getItem('youtubeApiKey')||'';
+  if(!key){ $('settingsPanel').classList.remove('hidden'); return setStatus('Salve a chave da YouTube Data API v3 primeiro.','error'); }
+  if(!q) return setStatus('Digite uma música ou artista.','error');
+  $('searchButton').disabled=true;
+  setStatus('Buscando resultados de karaokê...');
+  var p=new URLSearchParams({part:'snippet',type:'video',maxResults:'25',order:'relevance',q:q+' karaoke',key:key});
+  fetch('https://www.googleapis.com/youtube/v3/search?'+p)
+    .then(function(r){ return r.json().then(function(j){ return {ok:r.ok,status:r.status,body:j}; }); })
+    .then(function(res){
+      if(!res.ok) throw new Error((res.body&&res.body.error&&res.body.error.message)||('HTTP '+res.status));
+      var items=res.body.items;
+      if(!items||!items.length){ setStatus('Nenhum vídeo encontrado para essa busca.','error'); return; }
+      renderResults(items);
+      setStatus(items.length+' vídeos encontrados. Escolha um e clique em Tela cheia.','ok');
+    })
+    .catch(function(e){
+      setStatus('Falha na busca: '+(e.message||e)+' (confira a chave e se a API está ativada).','error');
+    })
+    .then(function(){ $('searchButton').disabled=false; });
+}
+
+function renderResults(items){
+  var ul=$('results');
+  ul.innerHTML='';
+  for(var i=0;i<items.length;i++){
+    (function(i){
+      var it=items[i];
+      if(!it.id||!it.id.videoId) return;
+      var id=it.id.videoId;
+      var title=decode(it.snippet.title);
+      var chan=decode(it.snippet.channelTitle);
+      var li=document.createElement('li');
+
+      var num=document.createElement('div');
+      num.className='num';
+      num.textContent=(i+1);
+
+      var info=document.createElement('div');
+      info.className='info';
+      var t=document.createElement('div');
+      t.className='t'; t.textContent=title; t.title=title;
+      var c=document.createElement('div');
+      c.className='c'; c.textContent=chan;
+      info.appendChild(t); info.appendChild(c);
+
+      var b=document.createElement('button');
+      b.type='button';
+      b.textContent='Tela cheia';
+      b.onclick=function(){ openVideo(id,title); };
+
+      li.appendChild(num); li.appendChild(info); li.appendChild(b);
+      ul.appendChild(li);
+    })(i);
+  }
+}
+
+function openVideo(id,title){
+  // atalho de tela cheia do YouTube, com autoplay e dica de teclado na tela
+  var url='https://www.youtube.com/watch?v='+encodeURIComponent(id)+'&autoplay=1&fs=1';
+  if(videoTab&&!videoTab.closed){ try{ videoTab.close(); }catch(e){} }
+  videoTab=window.open(url,'karaoke_video');
+  resetScore();
+  if(videoTab){
+    setStatus('Vídeo aberto em tela cheia. Volte aqui e clique em Iniciar pontuação.','ok');
+    try{ videoTab.focus(); }catch(e){}
+  } else {
+    setStatus('O navegador bloqueou a janela. Permita pop-ups para este arquivo.','error');
+  }
+}
+
+function closeVideo(){
+  if(videoTab&&!videoTab.closed){
+    try{ videoTab.close(); setStatus('Vídeo fechado.','ok'); return true; }
+    catch(e){ return false; }
+  }
+  return false;
+}
+
+function startMic(){
+  var promise;
+  if(!stream){
+    if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){
+      return Promise.reject(new Error('Este navegador não permite microfone nesta forma de abertura. Use Chrome ou Edge.'));
+    }
+    promise=navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false},video:false})
+      .then(function(s){
+        stream=s;
+        audioCtx=new (window.AudioContext||window.webkitAudioContext)({latencyHint:'interactive'});
+        analyser=audioCtx.createAnalyser();
+        analyser.fftSize=2048;
+        analyser.smoothingTimeConstant=0;
+        source=audioCtx.createMediaStreamSource(stream);
+        source.connect(analyser);
+      });
+  } else {
+    promise=Promise.resolve();
+  }
+  return promise.then(function(){
+    return audioCtx.resume();
+  }).then(function(){
+    if(running) return;
+    running=true;
+    $('startButton').classList.add('hidden');
+    $('stopButton').classList.remove('hidden');
+    var loop=function(){
+      if(!running||!analyser) return;
+      var buf=new Float32Array(analyser.fftSize);
+      analyser.getFloatTimeDomainData(buf);
+      processFrame(buf,audioCtx.sampleRate);
+      raf=requestAnimationFrame(loop);
+    };
+    raf=requestAnimationFrame(loop);
+  });
+}
+function pauseScoring(){
+  running=false;
+  if(raf) cancelAnimationFrame(raf);
+  raf=null;
+  $('startButton').classList.remove('hidden');
+  $('stopButton').classList.add('hidden');
+}
+function stopMic(){
+  pauseScoring();
+  if(stream){ stream.getTracks().forEach(function(t){ t.stop(); }); stream=null; }
+  if(source){ source.disconnect(); source=null; }
+  if(audioCtx){ audioCtx.close(); audioCtx=null; }
+  analyser=null;
+}
+
+function processFrame(x,sr){
+  totalFrames++;
+  var sum=0;
+  for(var i=0;i<x.length;i++) sum+=x[i]*x[i];
+  var rms=Math.sqrt(sum/x.length);
+  var note='-';
+  if(rms>0.015){
+    var f=yin(x,sr);
+    if(f>=80&&f<=1100){
+      voicedFrames++;
+      var midi=69+12*Math.log2(f/440);
+      var near=Math.round(midi);
+      tuningSum+=Math.max(0,1-(Math.abs(midi-near)*100/50));
+      if(lastMidi!==null){
+        var jump=Math.abs(midi-lastMidi);
+        if(jump<0.8){ stabSum+=1-jump/0.8; stabCount++; }
+      }
+      lastMidi=midi;
+      note=NOTES[((near%12)+12)%12]+(Math.floor(near/12)-1);
+    }
+  } else {
+    lastMidi=null;
+  }
+  var tuning=voicedFrames?tuningSum/voicedFrames:0;
+  var presence=totalFrames?Math.min(1,voicedFrames/(totalFrames*0.6)):0;
+  var stability=stabCount?stabSum/stabCount:0;
+  updateUI({
+    score:Math.round((0.5*tuning+0.3*presence+0.2*stability)*100),
+    note:note,
+    tuning:Math.round(tuning*100),
+    presence:Math.round(presence*100),
+    stability:Math.round(stability*100)
+  });
+}
+function yin(x,sr,th){
+  if(th===undefined) th=0.15;
+  var half=x.length>>1;
+  var d=new Float64Array(half);
+  for(var tau=1;tau<half;tau++){
+    var s=0;
+    for(var i=0;i<half;i++){ var v=x[i]-x[i+tau]; s+=v*v; }
+    d[tau]=s;
+  }
+  d[0]=1;
+  var run=0;
+  for(var t=1;t<half;t++){ run+=d[t]; d[t]=run===0?1:d[t]*t/run; }
+  for(var q=2;q<half;q++){
+    if(d[q]<th){
+      while(q+1<half&&d[q+1]<d[q]) q++;
+      var s0=d[q-1], s1=d[q], s2=(q+1<half)?d[q+1]:s1;
+      var den=2*(2*s1-s2-s0);
+      var better=den!==0?q+(s2-s0)/den:q;
+      return sr/better;
+    }
+  }
+  return -1;
+}
+function showFinal(){
+  var s=last;
+  var msg=s.score>=85?'Estrela!':s.score>=65?'Mandou bem!':s.score>=40?'Bom ensaio':'Continue treinando';
+  alert('RESULTADO FINAL\n\nPontuação: '+s.score+'\nAfinação: '+s.tuning+'%\nPresença: '+s.presence+'%\nEstabilidade: '+s.stability+'%\n\n'+msg);
+}
+
+function finish(){
+  pauseScoring();
+  var closed=closeVideo();
+  showFinal();
+  if(!closed && videoTab && !videoTab.closed){
+    setStatus('A pontuação parou. Feche a aba do vídeo manualmente.','warn');
+  }
+}
+
+function bind(){
+  $('toggleSettings').onclick=function(){ $('settingsPanel').classList.toggle('hidden'); };
+  $('saveKey').onclick=function(){
+    var k=$('apiKey').value.trim();
+    if(!k) return setStatus('Cole uma chave válida.','error');
+    localStorage.setItem('youtubeApiKey',k);
+    $('apiKey').value='';
+    $('settingsPanel').classList.add('hidden');
+    setStatus('Chave salva. Agora procure uma música.','ok');
+  };
+  $('clearKey').onclick=function(){ localStorage.removeItem('youtubeApiKey'); setStatus('Chave apagada.','ok'); };
+  $('searchButton').onclick=search;
+  $('song').onkeydown=function(e){ if(e.key==='Enter') search(); };
+  $('startButton').onclick=function(){
+    resetScore();
+    startMic().catch(function(e){ setStatus('Microfone: '+e.message,'error'); });
+    setStatus('Pontuando. Use fones de ouvido.','ok');
+  };
+  $('stopButton').onclick=finish;
+  window.addEventListener('beforeunload',function(){ stopMic(); closeVideo(); });
+  if(localStorage.getItem('youtubeApiKey')) setStatus('Pronto. Procure uma música para começar.','ok');
+  else $('settingsPanel').classList.remove('hidden');
+}
+
+if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',bind);
+else bind();
+</script>
+</body>
+</html>
